@@ -1,11 +1,11 @@
 {
 	"schemaVersion": 1,
-	"id": "examplemod",
+	"id": "fastclouds",
 	"version": "${version}",
-	"name": "Example Mod",
-	"description": "This mod aims to help new BTA modders.",
+	"name": "FastClouds",
+	"description": "This mod optimises cloud meshing.",
 	"authors": [
-		"Turnip Labs"
+		"Apollointhehouse"
 	],
 	"contact": {
 		"homepage": "",
@@ -16,11 +16,11 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"turniplabs.examplemod.ExampleMod"
+          "dev.apollointhehouse.fastclouds.FastClouds"
 		]
 	},
 	"mixins": [
-		"examplemod.mixins.json"
+		"fastclouds.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=${fabricloader}",
