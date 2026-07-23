@@ -8,6 +8,7 @@ import net.minecraft.client.render.renderer.Shaders;
 import net.minecraft.client.render.tessellator.RenderBuffer;
 import net.minecraft.client.render.tessellator.TessellatorShader;
 import net.minecraft.client.world.WorldClient;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL41;
 import org.spongepowered.asm.mixin.*;
 import net.minecraft.client.render.renderer.BlendFactor;
@@ -35,10 +36,6 @@ public abstract class RenderGlobalMixin {
 
 	@Unique private RenderBuffer cloudBuffer;
 	@Unique private int cachedRadius = -1;
-	@Unique private float cachedRed = Float.NaN;
-	@Unique private float cachedGreen = Float.NaN;
-	@Unique private float cachedBlue = Float.NaN;
-	@Unique private static final float COLOR_STEP = 0.01F;
 
 	/**
 	 * @author Apollointhehouse
@@ -106,37 +103,29 @@ public abstract class RenderGlobalMixin {
 		float green = gDim + (gSun - gDim) * aSun;
 		float blue = bDim + (bSun - bDim) * aSun;
 
-		boolean needsRebuild = this.cloudBuffer == null
-			|| radius != cachedRadius
-			|| Math.abs(red - cachedRed) >= COLOR_STEP
-			|| Math.abs(green - cachedGreen) >= COLOR_STEP
-			|| Math.abs(blue - cachedBlue) >= COLOR_STEP;
-
+		boolean needsRebuild = this.cloudBuffer == null || radius != cachedRadius;
 		if (needsRebuild) {
 			if (cloudBuffer != null) {
 				cloudBuffer.delete();
 			}
 			cloudBuffer = meshClouds(
-				red, green, blue,
 				deltaHeight,
 				scale,
 				radius
 			);
 			cachedRadius = radius;
-			cachedRed = red;
-			cachedGreen = green;
-			cachedBlue = blue;
-		} else {
-			GLRenderer.modelM4f()
-				.translate(0.0F, cloudMinY, 0.0F)
-				.scale(modelScale, 1.0F, modelScale);
 		}
+
+		GLRenderer.modelM4f()
+			.translate(0.0F, cloudMinY, 0.0F)
+			.scale(modelScale, 1.0F, modelScale);
 
 		GLRenderer.setShader(Shaders.CLOUDS);
 		GLRenderer.globalSetUniforms(Shaders.CLOUDS);
 
 		GLRenderer.getShader().uniformFloat("xOffset", xOffset);
 		GLRenderer.getShader().uniformFloat("zOffset", zOffset);
+		GLRenderer.getShader().uniformVec3f("uColor", new Vector3f(red, green, blue));
 
 		GLRenderer.setColorMask(false, false, false, true);
 		GLRenderer.render(this.cloudBuffer);
@@ -150,7 +139,6 @@ public abstract class RenderGlobalMixin {
 
 	@Unique
 	private RenderBuffer meshClouds(
-		float red, float green, float blue,
 		float deltaHeight,
 		float scale,
 		byte radius
@@ -165,23 +153,21 @@ public abstract class RenderGlobalMixin {
 		float adjustedX = scaledX;
 		float adjustedZ = scaledZ;
 
-		float localMinY = 0.0F;
-
 		// Bottom faces
-		tessellator.setColor4f(red * 0.7F, green * 0.7F, blue * 0.7F, 0.8F);
+		tessellator.setColor4f(0.7F, 0.7F, 0.7F, 0.8F);
 		tessellator.setNormal(0.0F, -1.0F, 0.0F);
-		tessellator.addVertexWithUV(adjustedX + 0.0F, localMinY + 0.0F, adjustedZ + 0.0F, (scaledX + 0.0F) * scale + 0.0F, (scaledZ + 0.0F) * scale + 0.0F);
-		tessellator.addVertexWithUV(adjustedX + width, localMinY + 0.0F, adjustedZ + 0.0F, (scaledX + width) * scale + 0.0F, (scaledZ + 0.0F) * scale + 0.0F);
-		tessellator.addVertexWithUV(adjustedX + width, localMinY + 0.0F, adjustedZ + width, (scaledX + width) * scale + 0.0F, (scaledZ + width) * scale + 0.0F);
-		tessellator.addVertexWithUV(adjustedX + 0.0F, localMinY + 0.0F, adjustedZ + width, (scaledX + 0.0F) * scale + 0.0F, (scaledZ + width) * scale + 0.0F);
+		tessellator.addVertexWithUV(adjustedX, 0.0F, adjustedZ, scaledX * scale, scaledZ * scale);
+		tessellator.addVertexWithUV(adjustedX + width, 0.0F, adjustedZ, (scaledX + width) * scale, scaledZ * scale);
+		tessellator.addVertexWithUV(adjustedX + width, 0.0F, adjustedZ + width, (scaledX + width) * scale, (scaledZ + width) * scale);
+		tessellator.addVertexWithUV(adjustedX, 0.0F, adjustedZ + width, scaledX * scale, (scaledZ + width) * scale);
 
 		// Top faces
-		tessellator.setColor4f(red, green, blue, 0.8F);
+		tessellator.setColor4f(1, 1, 1, 0.8F);
 		tessellator.setNormal(0.0F, 1.0F, 0.0F);
-		tessellator.addVertexWithUV(adjustedX + 0.0F, deltaHeight - e, adjustedZ + 0.0F, (scaledX + 0.0F) * scale + 0.0F, (scaledZ + 0.0F) * scale + 0.0F);
-		tessellator.addVertexWithUV(adjustedX + 0.0F, deltaHeight - e, adjustedZ + width, (scaledX + 0.0F) * scale + 0.0F, (scaledZ + width) * scale + 0.0F);
-		tessellator.addVertexWithUV(adjustedX + width, deltaHeight - e, adjustedZ + width, (scaledX + width) * scale + 0.0F, (scaledZ + width) * scale + 0.0F);
-		tessellator.addVertexWithUV(adjustedX + width, deltaHeight - e, adjustedZ + 0.0F, (scaledX + width) * scale + 0.0F, (scaledZ + 0.0F) * scale + 0.0F);
+		tessellator.addVertexWithUV(adjustedX, deltaHeight - e, adjustedZ, scaledX * scale, scaledZ * scale);
+		tessellator.addVertexWithUV(adjustedX, deltaHeight - e, adjustedZ + width, scaledX * scale, (scaledZ + width) * scale);
+		tessellator.addVertexWithUV(adjustedX + width, deltaHeight - e, adjustedZ + width, (scaledX + width) * scale, (scaledZ + width) * scale);
+		tessellator.addVertexWithUV(adjustedX + width, deltaHeight - e, adjustedZ, (scaledX + width) * scale, scaledZ * scale);
 
 		// Side faces
 		for (int x = -radius - 1; x <= radius + 1; x++) {
@@ -192,15 +178,15 @@ public abstract class RenderGlobalMixin {
 
 				float cloudZ = adjustedX;
 
-				tessellator.setColor4f(red * 0.9F, green * 0.9F, blue * 0.9F, 0.8F);
+				tessellator.setColor4f(0.9F, 0.9F, 0.9F, 0.8F);
 				if (x > -1) {
 					tessellator.setNormal(-1.0F, 0.0F, 0.0F);
 					for (int delta = 0; delta < 8; delta++) {
 						float u = (scaledZ + delta + 0.5F) * scale;
-						tessellator.addVertexWithUV(adjustedZ + delta, localMinY, cloudZ, u, (adjustedX + 0.0F) * scale);
-						tessellator.addVertexWithUV(adjustedZ + delta, localMinY, cloudZ + 8.0F, u, (adjustedX + 8.0F) * scale);
+						tessellator.addVertexWithUV(adjustedZ + delta, 0.0F, cloudZ, u, adjustedX * scale);
+						tessellator.addVertexWithUV(adjustedZ + delta, 0.0F, cloudZ + 8.0F, u, (adjustedX + 8.0F) * scale);
 						tessellator.addVertexWithUV(adjustedZ + delta, deltaHeight, cloudZ + 8.0F, u, (adjustedX + 8.0F) * scale);
-						tessellator.addVertexWithUV(adjustedZ + delta, deltaHeight, cloudZ, u, (adjustedX + 0.0F) * scale);
+						tessellator.addVertexWithUV(adjustedZ + delta, deltaHeight, cloudZ, u, adjustedX * scale);
 					}
 				}
 
@@ -208,22 +194,22 @@ public abstract class RenderGlobalMixin {
 					tessellator.setNormal(1.0F, 0.0F, 0.0F);
 					for (int delta = 0; delta < 8; delta++) {
 						float u = (scaledZ + delta + 0.5F) * scale;
-						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, localMinY, cloudZ + 0.0F, u, (adjustedX + 0.0F) * scale);
-						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, deltaHeight, cloudZ + 0.0F, u, (adjustedX + 0.0F) * scale);
+						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, 0.0F, cloudZ, u, adjustedX * scale);
+						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, deltaHeight, cloudZ, u, adjustedX * scale);
 						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, deltaHeight, cloudZ + 8.0F, u, (adjustedX + 8.0F) * scale);
-						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, localMinY, cloudZ + 8.0F, u, (adjustedX + 8.0F) * scale);
+						tessellator.addVertexWithUV(adjustedZ + delta + 1.0F - e, 0.0F, cloudZ + 8.0F, u, (adjustedX + 8.0F) * scale);
 					}
 				}
 
-				tessellator.setColor4f(red * 0.8F, green * 0.8F, blue * 0.8F, 0.8F);
+				tessellator.setColor4f(0.8F, 0.8F, 0.8F, 0.8F);
 				tessellator.setNormal(0.0F, 0.0F, -1.0F);
 				if (z > -1) {
 					for (int s = 0; s < 8; s++) {
 						float v = (adjustedX + s + 0.5F) * scale;
-						tessellator.addVertexWithUV(adjustedZ + 0.0F, localMinY, cloudZ + s + 0.0F, (scaledZ + 0.0F) * scale, v);
-						tessellator.addVertexWithUV(adjustedZ + 0.0F, deltaHeight, cloudZ + s + 0.0F, (scaledZ + 0.0F) * scale, v);
-						tessellator.addVertexWithUV(adjustedZ + 8.0F, deltaHeight, cloudZ + s + 0.0F, (scaledZ + 8.0F) * scale, v);
-						tessellator.addVertexWithUV(adjustedZ + 8.0F, localMinY, cloudZ + s + 0.0F, (scaledZ + 8.0F) * scale, v);
+						tessellator.addVertexWithUV(adjustedZ, 0.0F, cloudZ + s, scaledZ * scale, v);
+						tessellator.addVertexWithUV(adjustedZ, deltaHeight, cloudZ + s, scaledZ * scale, v);
+						tessellator.addVertexWithUV(adjustedZ + 8.0F, deltaHeight, cloudZ + s, (scaledZ + 8.0F) * scale, v);
+						tessellator.addVertexWithUV(adjustedZ + 8.0F, 0.0F, cloudZ + s, (scaledZ + 8.0F) * scale, v);
 					}
 				}
 
@@ -231,10 +217,10 @@ public abstract class RenderGlobalMixin {
 				if (z <= 1) {
 					for (int delta = 0; delta < 8; delta++) {
 						float v = (adjustedX + delta + 0.5F) * scale;
-						tessellator.addVertexWithUV(adjustedZ + 0.0, localMinY, cloudZ + delta + 1.0 - e, (scaledZ + 0.0) * scale, v);
-						tessellator.addVertexWithUV(adjustedZ + 8.0F, localMinY, cloudZ + delta + 1.0 - e, (scaledZ + 8.0F) * scale, v);
+						tessellator.addVertexWithUV(adjustedZ, 0.0F, cloudZ + delta + 1.0 - e, scaledZ * scale, v);
+						tessellator.addVertexWithUV(adjustedZ + 8.0F, 0.0F, cloudZ + delta + 1.0 - e, (scaledZ + 8.0F) * scale, v);
 						tessellator.addVertexWithUV(adjustedZ + 8.0F, deltaHeight, cloudZ + delta + 1.0 - e, (scaledZ + 8.0F) * scale, v);
-						tessellator.addVertexWithUV(adjustedZ + 0.0, deltaHeight, cloudZ + delta + 1.0 - e, (scaledZ + 0.0) * scale, v);
+						tessellator.addVertexWithUV(adjustedZ, deltaHeight, cloudZ + delta + 1.0 - e, scaledZ * scale, v);
 					}
 				}
 			}
