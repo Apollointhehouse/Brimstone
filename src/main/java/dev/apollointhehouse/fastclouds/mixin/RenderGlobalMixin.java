@@ -8,7 +8,6 @@ import net.minecraft.client.render.renderer.Shaders;
 import net.minecraft.client.render.tessellator.RenderBuffer;
 import net.minecraft.client.render.tessellator.TessellatorShader;
 import net.minecraft.client.world.WorldClient;
-import org.joml.Vector3f;
 import org.lwjgl.opengl.GL41;
 import org.spongepowered.asm.mixin.*;
 import net.minecraft.client.render.renderer.BlendFactor;
@@ -125,7 +124,7 @@ public abstract class RenderGlobalMixin {
 
 		GLRenderer.getShader().uniformFloat("xOffset", xOffset);
 		GLRenderer.getShader().uniformFloat("zOffset", zOffset);
-		GLRenderer.getShader().uniformVec3f("uColor", new Vector3f(red, green, blue));
+		GLRenderer.getShader().uniformVec3f("uColor", red, green, blue);
 
 		GLRenderer.setColorMask(false, false, false, true);
 		GLRenderer.render(this.cloudBuffer);
